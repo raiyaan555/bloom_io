@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/lumpsum_provider.dart';
+import '../providers/settings_provider.dart'; // ✅ for premium flag
 import '../utils/colors.dart';
 import '../utils/formatter.dart'; // ✅ this has IndianFormatter
 import '../widgets/custom_input.dart';
@@ -21,6 +22,8 @@ class _LumpsumScreenState extends State<LumpsumScreen>
   final _returnController = TextEditingController(text: '12');
   final _yearsController = TextEditingController(text: '10');
   final _scrollController = ScrollController();
+
+  int _calculationCount = 0; // ✅ counter for non-premium ads
 
   @override
   bool get wantKeepAlive => true;
@@ -71,8 +74,8 @@ class _LumpsumScreenState extends State<LumpsumScreen>
           ],
         ),
       ),
-      body: Consumer<LumpsumProvider>(
-        builder: (context, provider, child) {
+      body: Consumer2<LumpsumProvider, SettingsProvider>(
+        builder: (context, provider, settings, child) {
           return SingleChildScrollView(
             controller: _scrollController,
             padding: EdgeInsets.all(wp(5)),
@@ -226,7 +229,7 @@ class _LumpsumScreenState extends State<LumpsumScreen>
 
                         CustomButton(
                           text: 'Calculate Returns',
-                          onPressed: () => _calculateLumpsum(provider),
+                          onPressed: () => _calculateLumpsum(provider, settings),
                           isLoading: provider.isLoading,
                           icon: Icons.calculate_outlined,
                           width: double.infinity,
@@ -319,7 +322,8 @@ class _LumpsumScreenState extends State<LumpsumScreen>
     );
   }
 
-  void _calculateLumpsum(LumpsumProvider provider) {
+  void _calculateLumpsum(
+      LumpsumProvider provider, SettingsProvider settings) {
     if (_formKey.currentState!.validate()) {
       final principal =
       IndianFormatter.parseCurrency(_principalController.text); // ✅ fixed
@@ -334,6 +338,15 @@ class _LumpsumScreenState extends State<LumpsumScreen>
 
       provider.calculateLumpsum();
 
+      // ✅ Show ad for non-premium users after every 2 calculations
+      if (!settings.isPremium) {
+        _calculationCount++;
+        if (_calculationCount >= 2) {
+          _showInterstitialAd();
+          _calculationCount = 0; // reset counter
+        }
+      }
+
       // Scroll to results
       Future.delayed(const Duration(milliseconds: 800), () {
         if (mounted) {
@@ -345,5 +358,10 @@ class _LumpsumScreenState extends State<LumpsumScreen>
         }
       });
     }
+  }
+
+  void _showInterstitialAd() {
+    // TODO: integrate your AdMob/Facebook/Unity interstitial ad here
+    debugPrint("Interstitial Ad Shown ✅");
   }
 }

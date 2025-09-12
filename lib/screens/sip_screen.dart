@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/sip_provider.dart';
+import '../providers/settings_provider.dart';
 import '../utils/colors.dart';
 import '../utils/formatter.dart'; // contains IndianFormatter
+import '../utils/ads_manager.dart';
 import '../widgets/custom_input.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/result_card.dart';
@@ -22,6 +24,8 @@ class _SIPScreenState extends State<SIPScreen>
   final _yearsController = TextEditingController(text: '10');
   final _stepUpController = TextEditingController(text: '10');
   final _scrollController = ScrollController();
+
+  int _calculationCount = 0; // Track how many times user calculated
 
   @override
   bool get wantKeepAlive => true;
@@ -66,8 +70,10 @@ class _SIPScreenState extends State<SIPScreen>
           ],
         ),
       ),
-      body: Consumer<SIPProvider>(
-        builder: (context, provider, child) {
+      body: Consumer2<SIPProvider, SettingsProvider>(
+        builder: (context, provider, settingsProvider, child) {
+          final isPremium = settingsProvider.isPremium;
+
           return SingleChildScrollView(
             controller: _scrollController,
             padding: EdgeInsets.all(w * 0.05),
@@ -205,7 +211,8 @@ class _SIPScreenState extends State<SIPScreen>
                             if (value == null || value.isEmpty) {
                               return 'Please enter time period';
                             }
-                            final years = IndianFormatter.parseCurrency(value).toInt();
+                            final years =
+                            IndianFormatter.parseCurrency(value).toInt();
                             if (years <= 0) {
                               return 'Time period must be greater than 0';
                             }
@@ -241,7 +248,8 @@ class _SIPScreenState extends State<SIPScreen>
                                       color: provider.model.isStepUp
                                           ? AppColors.primary.withOpacity(0.2)
                                           : AppColors.textMuted.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(w * 0.02),
+                                      borderRadius:
+                                      BorderRadius.circular(w * 0.02),
                                     ),
                                     child: Icon(
                                       Icons.trending_up,
@@ -254,7 +262,8 @@ class _SIPScreenState extends State<SIPScreen>
                                   SizedBox(width: w * 0.03),
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                      CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Step-up SIP',
@@ -320,7 +329,7 @@ class _SIPScreenState extends State<SIPScreen>
 
                         CustomButton(
                           text: 'Calculate SIP Returns',
-                          onPressed: () => _calculateSIP(provider),
+                          onPressed: () => _calculateSIP(provider, isPremium),
                           isLoading: provider.isLoading,
                           icon: Icons.calculate_outlined,
                           width: double.infinity,
@@ -425,12 +434,11 @@ class _SIPScreenState extends State<SIPScreen>
     );
   }
 
-  void _calculateSIP(SIPProvider provider) {
+  void _calculateSIP(SIPProvider provider, bool isPremium) async {
     if (_formKey.currentState!.validate()) {
       final monthlyAmount =
       IndianFormatter.parseCurrency(_monthlyController.text);
-      final returnRate =
-      IndianFormatter.parseCurrency(_returnController.text);
+      final returnRate = IndianFormatter.parseCurrency(_returnController.text);
       final years =
       IndianFormatter.parseCurrency(_yearsController.text).toInt();
       final isStepUp = provider.model.isStepUp;
@@ -447,6 +455,15 @@ class _SIPScreenState extends State<SIPScreen>
       );
 
       provider.calculateSIP();
+
+      // Handle Ads Logic
+      if (!isPremium) {
+        _calculationCount++;
+        if (_calculationCount >= 2) {
+          AdsManager.instance.showRewardedAd(context);
+          _calculationCount = 0;
+        }
+      }
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {

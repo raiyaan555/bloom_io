@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/swp_provider.dart';
+import '../providers/settings_provider.dart';
 import '../utils/colors.dart';
 import '../utils/formatter.dart';
+import '../utils/ads_manager.dart';
 import '../widgets/custom_input.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/result_card.dart';
@@ -22,6 +24,8 @@ class _SWPScreenState extends State<SWPScreen>
   final _returnController = TextEditingController(text: '12');
   final _yearsController = TextEditingController(text: '5');
   final _scrollController = ScrollController();
+
+  int _calculationCount = 0; // track how many times user calculated
 
   @override
   bool get wantKeepAlive => true;
@@ -67,8 +71,8 @@ class _SWPScreenState extends State<SWPScreen>
           ],
         ),
       ),
-      body: Consumer<SWPProvider>(
-        builder: (context, provider, child) {
+      body: Consumer2<SWPProvider, SettingsProvider>(
+        builder: (context, provider, settings, child) {
           return SingleChildScrollView(
             controller: _scrollController,
             padding: EdgeInsets.all(width * 0.05),
@@ -194,8 +198,9 @@ class _SWPScreenState extends State<SWPScreen>
                             if (amount <= 0) {
                               return 'Amount must be greater than 0';
                             }
-                            final investmentAmount = IndianFormatter
-                                .parseCurrency(_investmentController.text);
+                            final investmentAmount =
+                            IndianFormatter.parseCurrency(
+                                _investmentController.text);
                             if (amount > investmentAmount / 12) {
                               return 'Monthly withdrawal too high';
                             }
@@ -252,7 +257,8 @@ class _SWPScreenState extends State<SWPScreen>
                         // Button
                         CustomButton(
                           text: 'Calculate SWP Plan',
-                          onPressed: () => _calculateSWP(provider),
+                          onPressed: () =>
+                              _calculateSWP(provider, settings.isPremium),
                           isLoading: provider.isLoading,
                           icon: Icons.calculate_outlined,
                           width: double.infinity,
@@ -346,7 +352,7 @@ class _SWPScreenState extends State<SWPScreen>
     );
   }
 
-  void _calculateSWP(SWPProvider provider) {
+  void _calculateSWP(SWPProvider provider, bool isPremium) {
     if (_formKey.currentState!.validate()) {
       final initialInvestment =
       IndianFormatter.parseCurrency(_investmentController.text);
@@ -374,6 +380,15 @@ class _SWPScreenState extends State<SWPScreen>
           );
         }
       });
+
+      // --- Ad Logic ---
+      if (!isPremium) {
+        _calculationCount++;
+        if (_calculationCount >= 2) {
+          AdsManager.instance.showRewardedAd(context);
+          _calculationCount = 0; // reset after showing ad
+        }
+      }
     }
   }
 }

@@ -21,6 +21,12 @@ version: 1.0.0+1
 environment:
   sdk: ^3.8.1
 
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "#FF1A1A2E" # or any background color
+  adaptive_icon_foreground: "assets/icon.png"
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
 # consider running `flutter pub upgrade --major-versions`. Alternatively,
@@ -37,10 +43,23 @@ dependencies:
   provider: ^6.1.5+1
   google_fonts: ^6.3.1
   intl: ^0.20.2
+  google_mobile_ads: ^6.0.0
+  shared_preferences: ^2.5.3
+  in_app_purchase: ^3.2.3
+  flutter_local_notifications: ^19.4.1
+  timezone: ^0.10.1
+  flutter_timezone: ^4.1.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon.png"
+  adaptive_icon_background: "0xFF1A1A2E"   # pick your background color
+  adaptive_icon_foreground: "assets/icon.png"
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

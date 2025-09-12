@@ -2,15 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'providers/sip_provider.dart';
 import 'providers/lumpsum_provider.dart';
 import 'providers/target_provider.dart';
 import 'providers/swp_provider.dart';
+import 'providers/settings_provider.dart';
 import 'screens/home_screen.dart';
 import 'utils/colors.dart';
+import 'utils/ads_manager.dart';
+import 'utils/purchase_manager.dart';
+import 'utils/notifications_manager.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -19,6 +25,19 @@ void main() {
       systemNavigationBarIconBrightness: Brightness.light,
     ),
   );
+
+  await MobileAds.instance.initialize();
+  await AdsManager.instance.initialize();
+  await PurchaseManager.instance.init();
+
+  // Notifications (safe)
+  await NotificationService().init();
+  try {
+    await NotificationService().scheduleDailyNotifications();
+    await NotificationService().scheduleTestNotificationIn5Seconds(); // remove later
+  } catch (e) {
+    debugPrint("⚠️ Notification scheduling failed: $e");
+  }
 
   runApp(const MyApp());
 }
@@ -34,11 +53,12 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => LumpsumProvider()),
         ChangeNotifierProvider(create: (_) => TargetProvider()),
         ChangeNotifierProvider(create: (_) => SWPProvider()),
+        ChangeNotifierProvider(create: (_) => SettingsProvider()),
       ],
       child: Builder(
         builder: (context) {
           final mq = MediaQuery.of(context);
-          final scaleFactor = mq.textScaleFactor.clamp(1.0, 1.2); // ✅ Prevents text overflow on small/big screens
+          final scaleFactor = mq.textScaleFactor.clamp(1.0, 1.2);
 
           return MaterialApp(
             title: 'Bloom',
@@ -47,8 +67,6 @@ class MyApp extends StatelessWidget {
               brightness: Brightness.dark,
               scaffoldBackgroundColor: AppColors.background,
               primarySwatch: Colors.blue,
-
-              // ✅ Global Poppins text theme with media query scaling
               textTheme: GoogleFonts.poppinsTextTheme(
                 Theme.of(context).textTheme,
               ).apply(
@@ -64,13 +82,12 @@ class MyApp extends StatelessWidget {
                   color: AppColors.textPrimary,
                 ),
               ),
-
-              // ✅ AppBar also using Poppins
               appBarTheme: AppBarTheme(
                 backgroundColor: AppColors.background,
                 elevation: 0,
                 centerTitle: true,
-                iconTheme: const IconThemeData(color: AppColors.textPrimary),
+                iconTheme:
+                const IconThemeData(color: AppColors.textPrimary),
                 titleTextStyle: GoogleFonts.poppins(
                   color: AppColors.textPrimary,
                   fontSize: 20 * scaleFactor,

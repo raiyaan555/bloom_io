@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/target_provider.dart';
+import '../providers/settings_provider.dart';
 import '../utils/colors.dart';
 import '../widgets/custom_input.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/result_card.dart';
 import '../utils/formatter.dart';
+import '../utils/ads_manager.dart';
 
 class TargetScreen extends StatefulWidget {
   const TargetScreen({super.key});
@@ -21,6 +23,7 @@ class _TargetScreenState extends State<TargetScreen>
   final _yearsController = TextEditingController(text: '15');
   final _returnController = TextEditingController(text: '12');
   final _scrollController = ScrollController();
+  int _calculationCount = 0;
 
   @override
   bool get wantKeepAlive => true;
@@ -71,8 +74,8 @@ class _TargetScreenState extends State<TargetScreen>
           ],
         ),
       ),
-      body: Consumer<TargetProvider>(
-        builder: (context, provider, child) {
+      body: Consumer2<TargetProvider, SettingsProvider>(
+        builder: (context, provider, settings, child) {
           return SingleChildScrollView(
             controller: _scrollController,
             padding: EdgeInsets.all(width * 0.05),
@@ -360,7 +363,7 @@ class _TargetScreenState extends State<TargetScreen>
 
                         CustomButton(
                           text: 'Calculate Investment',
-                          onPressed: () => _calculateTarget(provider),
+                          onPressed: () => _calculateTarget(provider,settings),
                           isLoading: provider.isLoading,
                           icon: Icons.calculate_outlined,
                           width: double.infinity,
@@ -457,7 +460,7 @@ class _TargetScreenState extends State<TargetScreen>
     );
   }
 
-  void _calculateTarget(TargetProvider provider) {
+  void _calculateTarget(TargetProvider provider, SettingsProvider settings) {
     if (_formKey.currentState!.validate()) {
       final targetAmount =
       IndianFormatter.parseCurrency(_targetController.text);
@@ -482,6 +485,14 @@ class _TargetScreenState extends State<TargetScreen>
           );
         }
       });
+      if (!settings.isPremium) {
+        _calculationCount++;
+        if (_calculationCount >= 2) {
+          AdsManager.instance.showRewardedAd(context);
+          _calculationCount = 0;
+        }
+      }
     }
   }
 }
+
